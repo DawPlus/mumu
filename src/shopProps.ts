@@ -1,4 +1,5 @@
 import type { Obstacle } from "./game";
+import { isFieldObject, objects } from "./fieldObjects";
 import stickerUrl from "./shop-stickers.png";
 
 const stickers = new Image();
@@ -8,7 +9,8 @@ export const stickersReady = stickers.decode().then(() => true, () => false);
 export function drawProp(c: CanvasRenderingContext2D, type: Obstacle["type"], overhead = false, width = 48) {
   if ((type === "potato" || type === "sweetPotato") && stickers.complete && stickers.naturalWidth) {
     const column = type === "potato" ? 0 : 192;
-    c.drawImage(stickers,column,0,192,220,0,-55,48,55);
+    const height = type === "potato" ? 32 : 55;
+    c.drawImage(stickers,column,0,192,220,0,-height,48,height);
     return;
   }
   const ink = "#443b40";
@@ -19,9 +21,29 @@ export function drawProp(c: CanvasRenderingContext2D, type: Obstacle["type"], ov
   function dot(x:number,y:number,r:number,color:string) {
     c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fillStyle=color; c.fill();
   }
-  if(type === "coin") {
-    c.beginPath();c.ellipse(24,-14,20,14,0,0,Math.PI*2);c.fillStyle="#ffce57";c.fill();c.strokeStyle="#ad792a";c.lineWidth=2;c.stroke();
-    c.fillStyle="#fff1a0";c.font="bold 18px sans-serif";c.textAlign="center";c.fillText("★",24,-7);
+  if(isFieldObject(type)){
+    const {kind,icon}=objects[type];
+    const hazard=kind==='ground'||kind==='air';
+    c.save(); c.lineJoin='round';
+    const tint=kind==='power'?'#54c8c0':kind==='treasure'?'#ffbd50':'#add57c';
+    c.beginPath();
+    if(hazard){
+      c.moveTo(24,-40); c.lineTo(48,-3); c.quadraticCurveTo(48,0,44,0);
+      c.lineTo(4,0); c.quadraticCurveTo(0,0,1,-4); c.closePath();
+    } else if(kind==='power'){
+      c.moveTo(24,-40); c.lineTo(47,-20); c.lineTo(24,0); c.lineTo(1,-20); c.closePath();
+    } else c.ellipse(24,-20,22,19,0,0,Math.PI*2);
+    const glaze=c.createLinearGradient(0,-40,0,0);
+    glaze.addColorStop(0,hazard?'#ffcf94':'#fff9d8'); glaze.addColorStop(1,hazard?'#ec896e':tint);
+    c.fillStyle=glaze; c.fill(); c.lineWidth=2; c.strokeStyle=hazard?'#8d403c':'#486557'; c.stroke();
+    c.font='27px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+    c.fillStyle=ink; c.fillText(icon,24,hazard?-15:-19,36); c.restore(); return;
+  }
+  if (type === "rhythmPad") {
+    tile(0,-7,48,7,3,"#408577");
+    tile(12,-9,24,9,3,"#ffd565");
+    c.beginPath(); c.moveTo(20,-13); c.lineTo(24,-21); c.lineTo(28,-13);
+    c.strokeStyle=ink; c.lineWidth=2; c.stroke();
   } else if(type === "spring") {
     tile(3,-7,42,7,3,"#e8bb72");
     c.beginPath();c.moveTo(10,-8);for(let i=0;i<4;i++)c.lineTo(i%2?10:38,-8-i*4);c.strokeStyle="#717e81";c.lineWidth=3;c.stroke();
